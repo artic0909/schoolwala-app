@@ -50,16 +50,18 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _startCarouselAutoPlay() {
     _carouselTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!mounted || !_pageController.hasClients) return;
       if (_currentPage < _carouselImages.length - 1) {
         _currentPage++;
+        _pageController.animateToPage(
+          _currentPage,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
       } else {
         _currentPage = 0;
+        _pageController.jumpToPage(0);
       }
-      _pageController.animateToPage(
-        _currentPage,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
     });
   }
 
@@ -132,6 +134,16 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  void _scrollToLoginForm() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   void _handleForgotPassword() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
@@ -153,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen>
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         child: Column(
           children: [
             // Split-screen landing section
@@ -168,6 +180,7 @@ class _LoginScreenState extends State<LoginScreen>
                         // Image PageView
                         PageView.builder(
                           controller: _pageController,
+                          physics: const ClampingScrollPhysics(),
                           onPageChanged: (index) {
                             setState(() {
                               _currentPage = index;
@@ -275,9 +288,9 @@ class _LoginScreenState extends State<LoginScreen>
                           const SizedBox(height: 16),
 
                           // Title + Subtitle group
-                          const Column(
+                          Column(
                             children: [
-                              Text(
+                              const Text(
                                 'Welcome Back',
                                 style: TextStyle(
                                   fontSize: 24,
@@ -287,10 +300,10 @@ class _LoginScreenState extends State<LoginScreen>
                                 textAlign: TextAlign.center,
                               ),
 
-                              SizedBox(height: 6),
+                              const SizedBox(height: 6),
 
-                              Text(
-                                'Sign in to continue learning',
+                              const Text(
+                                'Login to continue learning',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: AppColors.textGray,
@@ -298,13 +311,27 @@ class _LoginScreenState extends State<LoginScreen>
                                 textAlign: TextAlign.center,
                               ),
 
-                              Text(
-                                'Scroll Up to Login',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Color.fromARGB(255, 255, 137, 27),
+                              const SizedBox(height: 6),
+
+                              TextButton(
+                                onPressed: _scrollToLoginForm,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                textAlign: TextAlign.center,
+                                child: const Text(
+                                  'Login',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color.fromARGB(255, 255, 137, 27),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
