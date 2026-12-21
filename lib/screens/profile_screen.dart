@@ -1184,6 +1184,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     if (confirmed != true || !mounted) return;
 
+    setState(() {
+      _isLoading = true;
+    });
+
     final result = await StudentService.switchClass(historyId);
     if (!mounted) return;
 
@@ -1193,8 +1197,20 @@ class _ProfileScreenState extends State<ProfileScreen>
         result['message'] ?? 'Switched class successfully!',
       );
       await AuthService.getProfile();
-      await _loadProfile();
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder:
+              (_, __, ___) => ProfileScreen(studentName: widget.studentName),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+      );
     } else {
+      setState(() {
+        _isLoading = false;
+      });
       ToastHelper.showError(
         context,
         result['message'] ?? 'Failed to switch class',
@@ -1501,7 +1517,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                                                     'Promoted successfully!',
                                               );
                                               await AuthService.getProfile();
-                                              await _loadProfile();
+                                              if (!mounted) return;
+                                              Navigator.pushReplacement(
+                                                this.context,
+                                                PageRouteBuilder(
+                                                  pageBuilder:
+                                                      (_, __, ___) =>
+                                                          ProfileScreen(
+                                                            studentName:
+                                                                widget
+                                                                    .studentName,
+                                                          ),
+                                                  transitionDuration:
+                                                      Duration.zero,
+                                                  reverseTransitionDuration:
+                                                      Duration.zero,
+                                                ),
+                                              );
                                             } else {
                                               setSheetState(() {
                                                 isSubmitting = false;
