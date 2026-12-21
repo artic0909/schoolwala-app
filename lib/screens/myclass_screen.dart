@@ -190,16 +190,18 @@ class _MyClassScreenState extends State<MyClassScreen> {
   }
 
   void _handleSubjectTap(SubjectData subject) {
-    // Navigate to MyChaptersScreen
+    // Navigate to MyChaptersScreen without sliding the bottom bar
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder:
-            (context) => MyChaptersScreen(
+      PageRouteBuilder(
+        pageBuilder:
+            (_, __, ___) => MyChaptersScreen(
               subject: subject,
               studentName: widget.studentName,
               feeDetails: _paymentInfo?['fees'],
             ),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
       ),
     );
   }

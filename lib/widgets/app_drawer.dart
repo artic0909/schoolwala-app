@@ -188,11 +188,14 @@ class _AppDrawerState extends State<AppDrawer> {
                                 Navigator.pop(context);
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (context) => MyChaptersScreen(
-                                      subject: subject,
-                                      studentName: widget.studentName,
-                                    ),
+                                  PageRouteBuilder(
+                                    pageBuilder:
+                                        (_, __, ___) => MyChaptersScreen(
+                                          subject: subject,
+                                          studentName: widget.studentName,
+                                        ),
+                                    transitionDuration: Duration.zero,
+                                    reverseTransitionDuration: Duration.zero,
                                   ),
                                 );
                               },

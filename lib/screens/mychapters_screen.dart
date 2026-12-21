@@ -187,16 +187,18 @@ class _MyChaptersScreenState extends State<MyChaptersScreen> {
         ToastHelper.showError(context, 'Payment information not available. Please try again.');
       }
     } else {
-      // Navigate to video lessons screen for unlocked chapters
+      // Navigate to video lessons screen without sliding the bottom bar
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder:
-              (context) => MyVideosScreen(
+        PageRouteBuilder(
+          pageBuilder:
+              (_, __, ___) => MyVideosScreen(
                 chapter: chapter,
                 subject: widget.subject,
                 studentName: widget.studentName,
               ),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
         ),
       );
     }
