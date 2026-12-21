@@ -214,7 +214,7 @@ class _MyClassScreenState extends State<MyClassScreen> {
           // --- SCROLLABLE CONTENT ---
           Positioned.fill(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 240), // Starts just below the header
+              padding: const EdgeInsets.only(top: 272), // Starts below the header & profile card
               child: Column(
                 children: [
                   // Quick Access Header
