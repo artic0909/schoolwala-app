@@ -7,6 +7,7 @@ import '../widgets/custom_button.dart';
 import '../services/auth_service.dart';
 import '../services/common_service.dart';
 import '../utils/toast_helper.dart';
+import 'myclass_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -33,6 +34,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   bool _obscurePassword = true;
   bool _agreeToTerms = false;
   bool _isLoading = false;
+  String? _selectedBoard;
   String? _selectedClass;
 
   int _currentPage = 0;
@@ -51,6 +53,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   ];
 
   List<Map<String, dynamic>> _classes = [];
+  List<Map<String, dynamic>> _boards = [];
   bool _isLoadingClasses = true;
 
   @override
@@ -65,21 +68,44 @@ class _SignUpScreenState extends State<SignUpScreen>
     try {
       final classes = await CommonService.getClasses();
       if (mounted) {
-        setState(() {
-          // We expect a list of objects or maps
-          if (classes.isNotEmpty) {
-            _classes =
-                classes.map((e) {
-                  if (e is Map) {
-                    return {
-                      'id': e['id'].toString(),
-                      'name': e['name'].toString(),
-                    };
-                  }
-                  // Fallback if it's just strings (unlikely given the error)
-                  return {'id': e.toString(), 'name': e.toString()};
-                }).toList();
+        final parsedClasses = <Map<String, dynamic>>[];
+        final boardMap = <String, String>{};
+
+        for (final e in classes) {
+          if (e is Map) {
+            final id = e['id'].toString();
+            final name = e['name'].toString();
+            final boardId = e['board_id']?.toString();
+            final boardObj = e['board'];
+            final boardName =
+                boardObj is Map ? boardObj['name']?.toString() : null;
+
+            if (boardId != null && boardId.isNotEmpty) {
+              boardMap[boardId] = boardName ?? 'Board $boardId';
+            }
+
+            parsedClasses.add({
+              'id': id,
+              'name': name,
+              'board_id': boardId,
+              'board_name': boardName,
+            });
+          } else {
+            parsedClasses.add({'id': e.toString(), 'name': e.toString()});
           }
+        }
+
+        final parsedBoards =
+            boardMap.entries
+                .map((entry) => {'id': entry.key, 'name': entry.value})
+                .toList()
+              ..sort(
+                (a, b) => a['name'].toString().compareTo(b['name'].toString()),
+              );
+
+        setState(() {
+          _classes = parsedClasses;
+          _boards = parsedBoards;
           _isLoadingClasses = false;
         });
       }
@@ -87,10 +113,18 @@ class _SignUpScreenState extends State<SignUpScreen>
       if (mounted) {
         setState(() {
           _isLoadingClasses = false;
-          _classes = []; // Use empty list on error
+          _classes = [];
+          _boards = [];
         });
       }
     }
+  }
+
+  List<Map<String, dynamic>> get _filteredClasses {
+    if (_selectedBoard == null) return _classes;
+    return _classes
+        .where((c) => c['board_id']?.toString() == _selectedBoard)
+        .toList();
   }
 
   void _setupArrowAnimation() {
@@ -109,16 +143,18 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   void _startCarouselAutoPlay() {
     _carouselTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!mounted || !_pageController.hasClients) return;
       if (_currentPage < _carouselImages.length - 1) {
         _currentPage++;
+        _pageController.animateToPage(
+          _currentPage,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
       } else {
         _currentPage = 0;
+        _pageController.jumpToPage(0);
       }
-      _pageController.animateToPage(
-        _currentPage,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
     });
   }
 
@@ -179,9 +215,29 @@ class _SignUpScreenState extends State<SignUpScreen>
 
       if (result['success']) {
         if (mounted) {
-          ToastHelper.showSuccess(context, 'Registration Successful. Please Login.');
-          // Navigate back to login or dashboard
-          Navigator.of(context).pop(); // Pops back to login if came from there
+          final dataPayload = result['data']?['data'];
+          final token = dataPayload is Map ? dataPayload['token'] : null;
+          final student = dataPayload is Map ? dataPayload['student'] : null;
+
+          if (token != null) {
+            final studentName =
+                (student is Map && student['student_name'] != null)
+                    ? student['student_name'].toString()
+                    : _childNameController.text.trim();
+            ToastHelper.showSuccess(context, 'Registration Successful!');
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (context) => MyClassScreen(studentName: studentName),
+              ),
+              (route) => false,
+            );
+          } else {
+            ToastHelper.showSuccess(
+              context,
+              'Registration Successful. Please Login.',
+            );
+            Navigator.of(context).pop();
+          }
         }
       } else {
         if (mounted) {
@@ -199,7 +255,7 @@ class _SignUpScreenState extends State<SignUpScreen>
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         child: Column(
           children: [
             // Split-screen landing section
@@ -214,6 +270,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                         // Image PageView
                         PageView.builder(
                           controller: _pageController,
+                          physics: const ClampingScrollPhysics(),
                           onPageChanged: (index) {
                             setState(() {
                               _currentPage = index;
@@ -432,18 +489,83 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   Widget _buildRegistrationForm() {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          const SizedBox(height: 20),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white,
+            AppColors.inputBackground.withValues(alpha: 0.45),
+          ],
+        ),
+      ),
+      child: SafeArea(
+        top: true,
+        bottom: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            children: [
+              // Header
+              SizedBox(
+                width: 58,
+                height: 58,
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.school_rounded,
+                      size: 36,
+                      color: AppColors.primaryOrange,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Create Account',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkNavy,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Fill in the details below to join Schoolwala',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textGray,
+                ),
+                textAlign: TextAlign.center,
+              ),
 
-          // Form
-          Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              const SizedBox(height: 24),
+
+              // Form Card
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.inputBorder.withValues(alpha: 0.8),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.darkNavy.withValues(alpha: 0.05),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 // Parent's Name
                 CustomTextField(
                   controller: _parentNameController,
@@ -543,12 +665,97 @@ class _SignUpScreenState extends State<SignUpScreen>
                       return "Please enter Student's age";
                     }
                     final age = int.tryParse(value);
-                    if (age == null || age < 5 || age > 18) {
-                      return 'Please enter a valid age (5-18)';
+                    if (age == null || age < 3 || age > 30) {
+                      return 'Please enter a valid age (3-30)';
                     }
                     return null;
                   },
                 ),
+
+                if (_boards.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text.rich(
+                    TextSpan(
+                      text: 'Select Board',
+                      style: AppTextStyles.inputLabel,
+                      children: const [
+                        TextSpan(
+                          text: ' *',
+                          style: TextStyle(
+                            color: AppColors.primaryOrange,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    value: _selectedBoard,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      hintText: 'Choose Board',
+                      hintStyle: TextStyle(
+                        fontSize: 16,
+                        color: AppColors.textGray.withValues(alpha: 0.5),
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.account_balance_outlined,
+                        color: AppColors.textGray,
+                        size: 22,
+                      ),
+                      filled: true,
+                      fillColor: AppColors.inputBackground,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: AppColors.primaryOrange,
+                          width: 2,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                    ),
+                    items:
+                        _boards.map<DropdownMenuItem<String>>((board) {
+                          return DropdownMenuItem<String>(
+                            value: board['id'].toString(),
+                            child: Text(
+                              board['name'].toString(),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          );
+                        }).toList(),
+                    onChanged: (String? newValue) {
+                      setState(() {
+                        _selectedBoard = newValue;
+                        final stillValid = _filteredClasses.any(
+                          (c) => c['id'].toString() == _selectedClass,
+                        );
+                        if (!stillValid) {
+                          _selectedClass = null;
+                        }
+                      });
+                    },
+                    validator: (value) {
+                      if (_boards.isNotEmpty && value == null) {
+                        return 'Please select a board';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
 
                 const SizedBox(height: 16),
 
@@ -577,7 +784,8 @@ class _SignUpScreenState extends State<SignUpScreen>
                       ),
                     )
                     : DropdownButtonFormField<String>(
-                      initialValue: _selectedClass,
+                      value: _selectedClass,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         hintText: 'Choose Class',
                         hintStyle: TextStyle(
@@ -612,12 +820,23 @@ class _SignUpScreenState extends State<SignUpScreen>
                         ),
                       ),
                       items:
-                          _classes.map<DropdownMenuItem<String>>((
+                          _filteredClasses.map<DropdownMenuItem<String>>((
                             Map<String, dynamic> classItem,
                           ) {
+                            final className = classItem['name'].toString();
+                            final boardName =
+                                classItem['board_name']?.toString();
+                            final displayName =
+                                (boardName != null && _selectedBoard == null)
+                                    ? '$className ($boardName)'
+                                    : className;
                             return DropdownMenuItem<String>(
-                              value: classItem['id'],
-                              child: Text(classItem['name']),
+                              value: classItem['id'].toString(),
+                              child: Text(
+                                displayName,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
                             );
                           }).toList(),
                       onChanged: (String? newValue) {
@@ -740,43 +959,46 @@ class _SignUpScreenState extends State<SignUpScreen>
                       ),
                     )
                     : CustomButton(text: 'Sign Up', onPressed: _handleSignUp),
-
-                const SizedBox(height: 20),
-
-                // Already have account link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Already have an account? ',
-                      style: TextStyle(fontSize: 14, color: AppColors.textGray),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(50, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text(
-                        'Login',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.primaryOrange,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+              ),
 
-                const SizedBox(height: 40),
-              ],
-            ),
+              const SizedBox(height: 24),
+
+              // Already have account link
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Already have an account? ',
+                    style: TextStyle(fontSize: 14, color: AppColors.textGray),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(50, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'Login',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryOrange,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

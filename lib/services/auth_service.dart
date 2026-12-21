@@ -117,9 +117,20 @@ class AuthService {
       } else {
         try {
           final errorData = json.decode(response.body);
+          String? detailedMessage;
+          final errorBag = errorData['errors'] ?? errorData['data'];
+          if (errorBag is Map && errorBag.isNotEmpty) {
+            final firstValue = errorBag.values.first;
+            if (firstValue is List && firstValue.isNotEmpty) {
+              detailedMessage = firstValue.first.toString();
+            } else if (firstValue != null) {
+              detailedMessage = firstValue.toString();
+            }
+          }
           return {
             'success': false,
-            'message': errorData['message'] ?? 'Registration failed',
+            'message':
+                detailedMessage ?? errorData['message'] ?? 'Registration failed',
           };
         } catch (_) {
           return {

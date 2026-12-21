@@ -25,6 +25,8 @@ class _MyClassScreenState extends State<MyClassScreen> {
   bool _isLoadingSubjects = true;
   String? _subjectsError;
   String _className = '';
+  bool _hasGpFreeTrial = false;
+  String? _gpFreeTrialEndDate;
   Map<String, dynamic>? _paymentInfo;
   bool _isLoadingPayment = true;
 
@@ -73,6 +75,10 @@ class _MyClassScreenState extends State<MyClassScreen> {
           if (data.containsKey('name')) {
             _className = data['name']?.toString() ?? '';
           }
+          if (data.containsKey('has_gp_free_trial')) {
+            _hasGpFreeTrial = data['has_gp_free_trial'] == true;
+            _gpFreeTrialEndDate = data['gp_free_trial_end_date']?.toString();
+          }
 
           if (data.containsKey('subjects')) {
             list = data['subjects'] ?? [];
@@ -82,6 +88,11 @@ class _MyClassScreenState extends State<MyClassScreen> {
             // Handle if data is nested inside another data key
             if (data['data'].containsKey('name')) {
               _className = data['data']['name']?.toString() ?? '';
+            }
+            if (data['data'].containsKey('has_gp_free_trial')) {
+              _hasGpFreeTrial = data['data']['has_gp_free_trial'] == true;
+              _gpFreeTrialEndDate =
+                  data['data']['gp_free_trial_end_date']?.toString();
             }
             list = data['data']['subjects'] ?? [];
           } else if (data.containsKey('data') && data['data'] is List) {
@@ -560,6 +571,12 @@ class _MyClassScreenState extends State<MyClassScreen> {
         subtitle = 'Active Plan';
         subtitleColor = Colors.green;
       }
+    } else if (_hasGpFreeTrial) {
+      subtitle =
+          _gpFreeTrialEndDate != null
+              ? 'Free Access till $_gpFreeTrialEndDate'
+              : 'Free Trial Active';
+      subtitleColor = Colors.green;
     }
 
     return Container(
