@@ -17,6 +17,22 @@ class GlobalBottomBar extends StatelessWidget {
     return 3; // More / Drawer screens
   }
 
+  PageRoute<T> _noSlideRoute<T>(Widget screen) {
+    return PageRouteBuilder<T>(
+      pageBuilder: (_, __, ___) => screen,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+    );
+  }
+
+  void _navigateToTab(BuildContext context, Widget screen) {
+    if (currentIndex == 0) {
+      Navigator.push(context, _noSlideRoute(screen));
+    } else {
+      Navigator.pushReplacement(context, _noSlideRoute(screen));
+    }
+  }
+
   void _onItemTapped(BuildContext context, int tabIndex) {
     final activeTab = _mappedActiveTab;
     // Allow tapping My Classes from sub-screens (chapters/videos) even when currentIndex == 1
@@ -31,27 +47,15 @@ class GlobalBottomBar extends StatelessWidget {
       case 0: // My Classes (Main / Home screen)
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(
-            builder: (context) => MyClassScreen(studentName: studentName),
-          ),
+          _noSlideRoute(MyClassScreen(studentName: studentName)),
           (route) => false,
         );
         break;
       case 1: // Fees
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => FeesScreen(studentName: studentName),
-          ),
-        );
+        _navigateToTab(context, FeesScreen(studentName: studentName));
         break;
       case 2: // Profile
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ProfileScreen(studentName: studentName),
-          ),
-        );
+        _navigateToTab(context, ProfileScreen(studentName: studentName));
         break;
       case 3: // More
         Scaffold.of(context).openDrawer();
