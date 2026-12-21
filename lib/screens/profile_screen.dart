@@ -642,24 +642,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                           ),
                         )
-                      : GridView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 16,
-                            childAspectRatio: 1.2,
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: List.generate(interests.length, (index) {
+                              return _buildShowcaseCard(
+                                interests[index],
+                                _getIconForInterest(interests[index]),
+                                _getColorForInterest(index),
+                              );
+                            }),
                           ),
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: interests.length,
-                          itemBuilder: (context, index) {
-                            return _buildShowcaseCard(
-                              interests[index],
-                              _getIconForInterest(interests[index]),
-                              _getColorForInterest(index),
-                            );
-                          },
                         ),
                 ],
               ),
@@ -1142,27 +1137,46 @@ class _ProfileScreenState extends State<ProfileScreen>
       context: context,
       builder:
           (ctx) => AlertDialog(
+            backgroundColor: Colors.white,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
             ),
-            title: const Text('Switch Class Confirmation'),
+            title: const Row(
+              children: [
+                Icon(Icons.swap_horiz_rounded, color: AppColors.primaryOrange),
+                SizedBox(width: 8),
+                Text(
+                  'Switch Class?',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
             content: Text(
-              'Switch to $targetClassName (ID: $targetRoll)?\n\n'
-              'Your current class ($currentClassName, ID: $currentRoll) will be saved in Academic History so you can switch back anytime.',
-              style: const TextStyle(fontSize: 14, height: 1.4),
+              'Switch to $targetClassName? You can switch back anytime.',
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.textGray,
+                height: 1.4,
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: AppColors.textGray),
+                ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade700,
+                  backgroundColor: AppColors.primaryOrange,
                   foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                child: const Text('Confirm Switch'),
+                child: const Text('Switch'),
               ),
             ],
           ),
@@ -1623,53 +1637,30 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildShowcaseCard(String title, IconData icon, Color color) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Stack(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: Icon(
-              icon,
-              size: 100,
-              color: color.withValues(alpha: 0.05),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(9),
             ),
+            child: Icon(icon, color: color, size: 16),
           ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: color, size: 24),
-                ),
-                const Spacer(),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkNavy,
-                  ),
-                ),
-              ],
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.darkNavy,
             ),
           ),
         ],
