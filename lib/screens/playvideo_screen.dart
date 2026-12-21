@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../constants/app_constants.dart';
 import '../screens/myvideos_screen.dart';
+import '../screens/practice_test_screen.dart';
 import '../services/student_service.dart';
+import '../utils/toast_helper.dart';
 
 class PlayVideoScreen extends StatefulWidget {
   final VideoData video;
@@ -21,11 +24,6 @@ class PlayVideoScreen extends StatefulWidget {
 class _PlayVideoScreenState extends State<PlayVideoScreen> {
   late YoutubePlayerController _controller;
   String? _videoId;
-  
-  // Feedback state
-  int _rating = 0;
-  final TextEditingController _feedbackController = TextEditingController();
-  bool _isSubmittingFeedback = false;
 
   @override
   void initState() {
@@ -88,7 +86,6 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
     if (_videoId != null && _videoId!.isNotEmpty) {
       _controller.dispose();
     }
-    _feedbackController.dispose();
     super.dispose();
   }
 
@@ -213,11 +210,11 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 24),
-                          
-                          // Feedback Section
-                          _buildFeedbackSection(),
-                          
+                          const SizedBox(height: 20),
+
+                          // Notes & Practice Test Buttons
+                          _buildActionButtonsSection(),
+
                           const SizedBox(height: 24),
                         ],
                       ),
@@ -232,162 +229,157 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
     );
   }
 
-  Future<void> _submitFeedback() async {
-    if (_rating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a rating'), backgroundColor: Colors.red),
-      );
-      return;
-    }
-    if (_feedbackController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your feedback'), backgroundColor: Colors.red),
-      );
+  Future<void> _handleDownloadNotes() async {
+    final String? noteUrl = widget.video.noteUrl;
+    if (noteUrl == null || noteUrl.isEmpty) {
+      ToastHelper.showError(context, 'No notes available for this video.');
       return;
     }
 
-    setState(() {
-      _isSubmittingFeedback = true;
-    });
-
+    final Uri uri = Uri.parse(noteUrl);
     try {
-      final result = await StudentService.submitFeedback(
-        widget.video.id.toString(),
-        _feedbackController.text.trim(),
-        _rating,
-      );
-
-      if (result['success']) {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Feedback submitted successfully!'), backgroundColor: Colors.green),
-          );
-          setState(() {
-            _rating = 0;
-            _feedbackController.clear();
-          });
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(result['message'] ?? 'Failed to submit feedback'), backgroundColor: Colors.red),
-          );
+          ToastHelper.showError(context, 'Could not launch notes link: $noteUrl');
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmittingFeedback = false;
-        });
+        ToastHelper.showError(context, 'Error launching link: $e');
       }
     }
   }
 
-  Widget _buildFeedbackSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
+  void _handlePracticeTest() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => PracticeTestScreen(
+              videoId: widget.video.id,
+              videoTitle: widget.video.title,
+            ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Comment',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.darkNavy,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: List.generate(5, (index) {
-              return IconButton(
-                onPressed: () {
-                  setState(() {
-                    _rating = index + 1;
-                  });
-                },
-                icon: Icon(
-                  index < _rating ? Icons.star : Icons.star_border,
-                  color: index < _rating ? Colors.amber : Colors.grey.withValues(alpha: 0.4),
-                  size: 24,
+    );
+  }
+
+  Widget _buildActionButtonsSection() {
+    final hasNotes =
+        widget.video.noteUrl != null && widget.video.noteUrl!.isNotEmpty;
+    final hasTest = widget.video.hasPracticeTest;
+
+    if (!hasNotes && !hasTest) {
+      return const SizedBox.shrink();
+    }
+
+    return Row(
+      children: [
+        if (hasNotes)
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _handleDownloadNotes,
+                borderRadius: BorderRadius.circular(16),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF3B9EFF), Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.32),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.download_rounded,
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Notes',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              );
-            }).map((e) => Padding(padding: const EdgeInsets.only(right: 6), child: e)).toList(),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _feedbackController,
-            maxLines: 2,
-            decoration: InputDecoration(
-              hintText: 'Your thoughts, questions, or suggestions...',
-              hintStyle: TextStyle(color: Colors.grey.withValues(alpha: 0.6), fontSize: 13),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.primaryOrange),
-              ),
-              filled: true,
-              fillColor: Colors.grey.withValues(alpha: 0.05),
             ),
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
-              onPressed: _isSubmittingFeedback ? null : _submitFeedback,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryOrange,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+        if (hasNotes && hasTest) const SizedBox(width: 12),
+        if (hasTest)
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _handlePracticeTest,
+                borderRadius: BorderRadius.circular(16),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors:
+                          widget.video.hasSubmittedTest
+                              ? const [Color(0xFFFFB300), Color(0xFFF57C00)]
+                              : const [Color(0xFF22C55E), Color(0xFF16A34A)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (widget.video.hasSubmittedTest
+                                ? const Color(0xFFF57C00)
+                                : const Color(0xFF16A34A))
+                            .withValues(alpha: 0.32),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        widget.video.hasSubmittedTest
+                            ? Icons.emoji_events_rounded
+                            : Icons.quiz_rounded,
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.video.hasSubmittedTest
+                            ? 'View Results'
+                            : 'Practice Test',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                elevation: 0,
-              ),
-              icon: _isSubmittingFeedback
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send_rounded, size: 14),
-              label: Text(
-                _isSubmittingFeedback ? 'Sending...' : 'Send',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
