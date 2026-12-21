@@ -38,6 +38,9 @@ class ApiConstants {
   // -----------------------------------------------
   static const String studentProfileEndpoint = '$baseUrl/student/profile';
   static const String updateProfileEndpoint = '$baseUrl/student/profile/update';
+  static const String promoteClassEndpoint = '$baseUrl/student/promote-class';
+  static String switchClassEndpoint(String historyId) =>
+      '$baseUrl/student/switch-class/$historyId';
   static const String changePasswordEndpoint = '$baseUrl/student/change-password';
   static const String supportHistoryEndpoint = '$baseUrl/student/support/history';
 

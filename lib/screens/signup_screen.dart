@@ -691,7 +691,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: _selectedBoard,
+                    initialValue: _selectedBoard,
                     isExpanded: true,
                     decoration: InputDecoration(
                       hintText: 'Choose Board',
@@ -784,7 +784,8 @@ class _SignUpScreenState extends State<SignUpScreen>
                       ),
                     )
                     : DropdownButtonFormField<String>(
-                      value: _selectedClass,
+                      key: ValueKey(_selectedBoard),
+                      initialValue: _selectedClass,
                       isExpanded: true,
                       decoration: InputDecoration(
                         hintText: 'Choose Class',

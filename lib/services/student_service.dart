@@ -408,4 +408,55 @@ class StudentService {
       return {'success': false, 'message': 'Connection error: $e'};
     }
   }
+
+  // Promote student to another class
+  static Future<Map<String, dynamic>> promoteClass(String classId) async {
+    try {
+      final headers = await AuthService.getAuthHeaders();
+      final response = await http.post(
+        Uri.parse(ApiConstants.promoteClassEndpoint),
+        body: json.encode({'class_id': classId}),
+        headers: headers,
+      );
+      final body = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': body,
+          'message': body['message'] ?? 'Promoted successfully!',
+        };
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Failed to promote class',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  // Switch back to an archived class from Academic History
+  static Future<Map<String, dynamic>> switchClass(String historyId) async {
+    try {
+      final headers = await AuthService.getAuthHeaders();
+      final response = await http.post(
+        Uri.parse(ApiConstants.switchClassEndpoint(historyId)),
+        headers: headers,
+      );
+      final body = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': body,
+          'message': body['message'] ?? 'Switched class successfully!',
+        };
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Failed to switch class',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
 }
