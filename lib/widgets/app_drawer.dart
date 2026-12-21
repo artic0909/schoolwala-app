@@ -285,27 +285,38 @@ class _AppDrawerState extends State<AppDrawer> {
           ),
           
           // Footer
-          Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              children: [
-                const Text(
-                  'Schoolwala - For All',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkNavy,
+          SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                16,
+                24,
+                MediaQuery.of(context).padding.bottom > 0 ? 12 : 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Schoolwala - For All',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkNavy,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Version 2.0.0',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textGray.withValues(alpha: 0.7),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Version 2.0.0',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGray.withValues(alpha: 0.7),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -442,15 +453,18 @@ class _AppDrawerState extends State<AppDrawer> {
                     ),
                     if (classBoardText.isNotEmpty) ...[
                       const SizedBox(height: 3),
-                      Text(
-                        classBoardText,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.92),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          classBoardText,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
+                          maxLines: 1,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                     const SizedBox(height: 6),
