@@ -10,46 +10,50 @@ class GlobalBottomBar extends StatelessWidget {
 
   const GlobalBottomBar({super.key, required this.currentIndex});
 
-  void _onItemTapped(BuildContext context, int index) {
-    if (index == currentIndex && index != 4) return;
+  int get _mappedActiveTab {
+    if (currentIndex <= 1) return 0; // Home & My Classes -> My Classes
+    if (currentIndex == 2) return 1; // Fees
+    if (currentIndex == 3) return 2; // Profile
+    return 3; // More / Drawer screens
+  }
 
-    final studentName = AuthService.userNotifier.value?['student']?['student_name'] ?? 'Student';
+  void _onItemTapped(BuildContext context, int tabIndex) {
+    final activeTab = _mappedActiveTab;
+    // Allow tapping My Classes from sub-screens (chapters/videos) even when currentIndex == 1
+    if (tabIndex == activeTab && tabIndex != 3 && !(tabIndex == 0 && currentIndex == 1)) {
+      return;
+    }
 
-    switch (index) {
-      case 0: // Home
-        if (currentIndex != 0) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => MyClassScreen(studentName: studentName)),
-            (route) => false,
-          );
-        }
+    final studentName =
+        AuthService.userNotifier.value?['student']?['student_name'] ?? 'Student';
+
+    switch (tabIndex) {
+      case 0: // My Classes (Main / Home screen)
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MyClassScreen(studentName: studentName),
+          ),
+          (route) => false,
+        );
         break;
-      case 1: // My Classes (Placeholder for now)
-        if (currentIndex != 1) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => MyClassScreen(studentName: studentName)),
-          );
-        }
+      case 1: // Fees
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FeesScreen(studentName: studentName),
+          ),
+        );
         break;
-      case 2: // Fees
-        if (currentIndex != 2) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => FeesScreen(studentName: studentName)),
-          );
-        }
+      case 2: // Profile
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProfileScreen(studentName: studentName),
+          ),
+        );
         break;
-      case 3: // Profile
-        if (currentIndex != 3) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => ProfileScreen(studentName: studentName)),
-          );
-        }
-        break;
-      case 4: // More
+      case 3: // More
         Scaffold.of(context).openDrawer();
         break;
     }
@@ -57,18 +61,13 @@ class GlobalBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeIndex = currentIndex > 3 ? 0 : currentIndex;
+    final activeIndex = _mappedActiveTab;
 
     final items = <_NavItem>[
       const _NavItem(
-        icon: Icons.home_rounded,
-        label: 'Home',
-        accentGradient: [Color(0xFFFFB366), Color(0xFFFF8C00)],
-      ),
-      const _NavItem(
         icon: Icons.auto_stories_rounded,
-        label: 'Classes',
-        accentGradient: [Color(0xFF60A5FA), Color(0xFF2563EB)],
+        label: 'My Classes',
+        accentGradient: [Color(0xFFFFB366), Color(0xFFFF8C00)],
       ),
       const _NavItem(
         icon: Icons.account_balance_wallet_rounded,
@@ -83,7 +82,7 @@ class GlobalBottomBar extends StatelessWidget {
       const _NavItem(
         icon: Icons.grid_view_rounded,
         label: 'More',
-        accentGradient: [Color(0xFFFB7185), Color(0xFFE11D48)],
+        accentGradient: [Color(0xFF60A5FA), Color(0xFF2563EB)],
       ),
     ];
 
