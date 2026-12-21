@@ -25,6 +25,7 @@ class _MyClassScreenState extends State<MyClassScreen> {
   bool _isLoadingSubjects = true;
   String? _subjectsError;
   String _className = '';
+  String _boardName = '';
   bool _hasGpFreeTrial = false;
   String? _gpFreeTrialEndDate;
   Map<String, dynamic>? _paymentInfo;
@@ -75,6 +76,9 @@ class _MyClassScreenState extends State<MyClassScreen> {
           if (data.containsKey('name')) {
             _className = data['name']?.toString() ?? '';
           }
+          if (data['board'] is Map && data['board']['name'] != null) {
+            _boardName = data['board']['name'].toString();
+          }
           if (data.containsKey('has_gp_free_trial')) {
             _hasGpFreeTrial = data['has_gp_free_trial'] == true;
             _gpFreeTrialEndDate = data['gp_free_trial_end_date']?.toString();
@@ -88,6 +92,10 @@ class _MyClassScreenState extends State<MyClassScreen> {
             // Handle if data is nested inside another data key
             if (data['data'].containsKey('name')) {
               _className = data['data']['name']?.toString() ?? '';
+            }
+            if (data['data']['board'] is Map &&
+                data['data']['board']['name'] != null) {
+              _boardName = data['data']['board']['name'].toString();
             }
             if (data['data'].containsKey('has_gp_free_trial')) {
               _hasGpFreeTrial = data['data']['has_gp_free_trial'] == true;
@@ -440,31 +448,135 @@ class _MyClassScreenState extends State<MyClassScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
-                                            const SizedBox(height: 8),
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.all(4),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.blue.withValues(alpha: 0.1),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: const Icon(Icons.class_, size: 12, color: Colors.blue),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Expanded(
-                                                  child: Text(
-                                                    '${_className.isNotEmpty ? _className : 'Class'} | ID: $studentId',
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: AppColors.darkNavy,
+                                            const SizedBox(height: 6),
+                                            Builder(
+                                              builder: (context) {
+                                                final classDetails =
+                                                    userData?['class_details'];
+                                                final studentClasses =
+                                                    (student is Map)
+                                                        ? student['classes']
+                                                        : null;
+                                                final resolvedClass =
+                                                    _className.isNotEmpty
+                                                        ? _className
+                                                        : ((classDetails is Map
+                                                                ? classDetails['name']
+                                                                : studentClasses is
+                                                                    Map
+                                                                ? studentClasses['name']
+                                                                : null)
+                                                            ?.toString() ??
+                                                            'Class');
+                                                final resolvedBoard =
+                                                    _boardName.isNotEmpty
+                                                        ? _boardName
+                                                        : ((classDetails is Map &&
+                                                                    classDetails['board']
+                                                                        is Map
+                                                                ? classDetails['board']['name']
+                                                                : (studentClasses
+                                                                        is Map &&
+                                                                    studentClasses['board']
+                                                                        is Map)
+                                                                ? studentClasses['board']['name']
+                                                                : null)
+                                                            ?.toString() ??
+                                                            '');
+                                                final classBoardText =
+                                                    resolvedBoard.isNotEmpty
+                                                        ? '$resolvedClass • $resolvedBoard'
+                                                        : resolvedClass;
+                                                return Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets.all(
+                                                                4,
+                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            color: Colors.blue
+                                                                .withValues(
+                                                                  alpha: 0.1,
+                                                                ),
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                          child: const Icon(
+                                                            Icons.class_,
+                                                            size: 12,
+                                                            color: Colors.blue,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: Text(
+                                                            classBoardText,
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize:
+                                                                      12.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color:
+                                                                      AppColors
+                                                                          .darkNavy,
+                                                                ),
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ],
+                                                    const SizedBox(height: 6),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 4,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            AppColors
+                                                                .inputBackground,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              6,
+                                                            ),
+                                                      ),
+                                                      child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment:
+                                                            Alignment
+                                                                .centerLeft,
+                                                        child: Text(
+                                                          'ID: $studentId',
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 11.5,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color:
+                                                                    AppColors
+                                                                        .textGray,
+                                                                letterSpacing:
+                                                                    0.2,
+                                                              ),
+                                                          maxLines: 1,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                );
+                                              },
                                             ),
                                           ],
                                         ),

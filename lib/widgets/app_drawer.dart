@@ -360,8 +360,31 @@ class _AppDrawerState extends State<AppDrawer> {
             : widget.studentName;
             
         final studentId = (student is Map) 
-            ? student['student_id']?.toString() ?? student['id']?.toString() ?? 'ID: N/A' 
-            : 'ID: N/A';
+            ? student['student_id']?.toString() ?? student['id']?.toString() ?? 'N/A' 
+            : 'N/A';
+
+        final classDetails = userData?['class_details'];
+        final studentClasses = (student is Map) ? student['classes'] : null;
+        final className =
+            (classDetails is Map
+                    ? classDetails['name']
+                    : studentClasses is Map
+                    ? studentClasses['name']
+                    : null)
+                ?.toString() ??
+            '';
+        final boardName =
+            (classDetails is Map && classDetails['board'] is Map
+                    ? classDetails['board']['name']
+                    : (studentClasses is Map && studentClasses['board'] is Map)
+                    ? studentClasses['board']['name']
+                    : null)
+                ?.toString() ??
+            '';
+        final classBoardText = [
+          if (className.isNotEmpty) className,
+          if (boardName.isNotEmpty) boardName,
+        ].join(' • ');
             
         final profileImage = (profile is Map) ? profile['profile_image'] : null;
         final profileImageUrl = profileImage != null
@@ -417,19 +440,38 @@ class _AppDrawerState extends State<AppDrawer> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    if (classBoardText.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        classBoardText,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.92),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(
-                        'ID: $studentId',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'ID: $studentId',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
+                          ),
+                          maxLines: 1,
                         ),
                       ),
                     ),
