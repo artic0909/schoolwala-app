@@ -166,9 +166,9 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(
-                builder:
-                    (context) => TestResultScreen(
+              PageRouteBuilder(
+                pageBuilder:
+                    (_, __, ___) => TestResultScreen(
                       questions: _questions,
                       videoId: widget.videoId,
                       studentAnswers: Map<String, String>.from(
@@ -177,6 +177,8 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
                       isViewOnly: true,
                       score: submittedTest['score'],
                     ),
+                transitionDuration: Duration.zero,
+                reverseTransitionDuration: Duration.zero,
               ),
             );
           });
@@ -269,7 +271,7 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
               : _buildTestContent(),
         ],
       ),
-      bottomNavigationBar: const GlobalBottomBar(currentIndex: 2),
+      bottomNavigationBar: const GlobalBottomBar(currentIndex: 1),
     );
   }
 
@@ -287,76 +289,53 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title Header
-          Container(
-            alignment: Alignment.center,
-            child: Column(
-              children: [
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    children: [
-                      const TextSpan(
-                        text: 'Practice Test: ',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkNavy,
-                          fontFamily: 'Roboto',
-                        ),
-                      ),
-                      TextSpan(
-                        text:
-                            _videoTitle.isNotEmpty
-                                ? _videoTitle
-                                : widget.videoTitle,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkNavy,
-                        ),
-                      ),
-                    ],
-                  ),
+          // Title Header (compact & clean)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Practice Test: ${_videoTitle.isNotEmpty ? _videoTitle : widget.videoTitle}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkNavy,
+                  height: 1.3,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Test your knowledge with these questions!\\nChoose the correct answers and see how well you understand the concepts.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textGray,
-                    fontSize: 13,
-                    height: 1.5,
-                  ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Choose the correct answers to test your understanding.',
+                style: TextStyle(
+                  color: AppColors.textGray,
+                  fontSize: 12.5,
+                  height: 1.35,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
 
           // Stats Row
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildStatBadge(
-                  Icons.help_outline,
-                  '${_questions.length} Questions',
-                ),
-                const SizedBox(width: 8),
-                _buildStatBadge(Icons.access_time, 'Estimated time: 10 mins'),
-                const SizedBox(width: 8),
-                _buildStatBadge(
-                  Icons.emoji_events_outlined,
-                  'Earn ${_questions.length * 2} points',
-                ),
-              ],
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _buildStatBadge(
+                Icons.help_outline,
+                '${_questions.length} Questions',
+              ),
+              _buildStatBadge(Icons.access_time, '10 mins'),
+              _buildStatBadge(
+                Icons.emoji_events_outlined,
+                '${_questions.length * 2} pts',
+              ),
+            ],
           ),
 
-          const SizedBox(height: 30),
+          const SizedBox(height: 18),
 
           // Progress Bar
           Container(
@@ -515,16 +494,18 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
                 }
               }
 
-              // Navigate to results screen which will submit to backend
+              // Navigate to results screen without sliding the bottom bar
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder:
-                      (context) => TestResultScreen(
+                PageRouteBuilder(
+                  pageBuilder:
+                      (_, __, ___) => TestResultScreen(
                         questions: _questions,
                         videoId: widget.videoId,
                         studentAnswers: answers,
                       ),
+                  transitionDuration: Duration.zero,
+                  reverseTransitionDuration: Duration.zero,
                 ),
               );
             },

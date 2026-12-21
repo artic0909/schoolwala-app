@@ -151,10 +151,12 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
   void _handlePracticeTest(VideoData video) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder:
-            (context) =>
+      PageRouteBuilder(
+        pageBuilder:
+            (_, __, ___) =>
                 PracticeTestScreen(videoId: video.id, videoTitle: video.title),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
       ),
     );
   }

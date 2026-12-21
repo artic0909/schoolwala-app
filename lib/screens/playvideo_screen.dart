@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../constants/app_constants.dart';
 import '../screens/myvideos_screen.dart';
-import '../screens/practice_test_screen.dart';
 import '../services/student_service.dart';
 import '../utils/toast_helper.dart';
 
@@ -250,136 +249,52 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
     }
   }
 
-  void _handlePracticeTest() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder:
-            (context) => PracticeTestScreen(
-              videoId: widget.video.id,
-              videoTitle: widget.video.title,
-            ),
-      ),
-    );
-  }
-
   Widget _buildActionButtonsSection() {
     final hasNotes =
         widget.video.noteUrl != null && widget.video.noteUrl!.isNotEmpty;
-    final hasTest = widget.video.hasPracticeTest;
 
-    if (!hasNotes && !hasTest) {
+    if (!hasNotes) {
       return const SizedBox.shrink();
     }
 
-    return Row(
-      children: [
-        if (hasNotes)
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _handleDownloadNotes,
-                borderRadius: BorderRadius.circular(16),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B9EFF), Color(0xFF2563EB)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.32),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.download_rounded,
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Notes',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: _handleDownloadNotes,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.darkNavy.withValues(alpha: 0.16),
               ),
             ),
-          ),
-        if (hasNotes && hasTest) const SizedBox(width: 12),
-        if (hasTest)
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _handlePracticeTest,
-                borderRadius: BorderRadius.circular(16),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors:
-                          widget.video.hasSubmittedTest
-                              ? const [Color(0xFFFFB300), Color(0xFFF57C00)]
-                              : const [Color(0xFF22C55E), Color(0xFF16A34A)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (widget.video.hasSubmittedTest
-                                ? const Color(0xFFF57C00)
-                                : const Color(0xFF16A34A))
-                            .withValues(alpha: 0.32),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        widget.video.hasSubmittedTest
-                            ? Icons.emoji_events_rounded
-                            : Icons.quiz_rounded,
-                        size: 20,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        widget.video.hasSubmittedTest
-                            ? 'View Results'
-                            : 'Practice Test',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.download_rounded,
+                  size: 18,
+                  color: AppColors.darkNavy,
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Download Notes',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.darkNavy,
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

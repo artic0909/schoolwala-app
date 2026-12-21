@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../models/question_model.dart';
-import '../widgets/practice_test_option.dart';
 import '../widgets/custom_button.dart';
+import '../widgets/global_bottom_bar.dart';
+import '../widgets/app_drawer.dart';
+import '../services/auth_service.dart';
 import '../services/student_service.dart';
 
 class TestResultScreen extends StatefulWidget {
@@ -285,14 +287,17 @@ class _TestResultScreenState extends State<TestResultScreen> {
                   ),
                 )
               : SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  physics: const ClampingScrollPhysics(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Hero Result Banner
                       Container(
-                        padding: const EdgeInsets.all(22),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [
@@ -302,12 +307,12 @@ class _TestResultScreenState extends State<TestResultScreen> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primaryOrange.withValues(alpha: 0.35),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
+                              color: AppColors.primaryOrange.withValues(alpha: 0.3),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),
@@ -318,7 +323,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(7),
+                                  padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.22),
                                     shape: BoxShape.circle,
@@ -326,7 +331,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                   child: const Icon(
                                     Icons.emoji_events_rounded,
                                     color: Colors.white,
-                                    size: 22,
+                                    size: 18,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -338,40 +343,44 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                           : 'Keep Practicing!',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 17,
+                                    fontSize: 15.5,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ],
                             ),
 
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
 
                             // Score text
                             Text(
                               '$totalPoints / ${totalQuestions * 2}',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 44,
+                                fontSize: 34,
                                 fontWeight: FontWeight.w800,
+                                height: 1.05,
                                 letterSpacing: -0.5,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               'Score Achieved • $correctAnswers of $totalQuestions Correct',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: 13,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
 
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 12),
 
                             // Performance Stats Box
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(14),
@@ -414,7 +423,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 16),
 
                       // Section Header
                       Row(
@@ -422,7 +431,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                           const Text(
                             'Review Questions',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 16.5,
                               fontWeight: FontWeight.bold,
                               color: AppColors.darkNavy,
                             ),
@@ -446,10 +455,11 @@ class _TestResultScreenState extends State<TestResultScreen> {
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       // Questions Review List
                       ListView.builder(
+                        padding: EdgeInsets.zero,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: widget.questions.length,
@@ -460,22 +470,22 @@ class _TestResultScreenState extends State<TestResultScreen> {
                               question.selectedOptionIndex == question.correctOptionIndex;
 
                           return Container(
-                            margin: const EdgeInsets.only(bottom: 20),
-                            padding: const EdgeInsets.all(18),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isUserCorrect
                                     ? const Color(0xFF22C55E).withValues(alpha: 0.35)
                                     : const Color(0xFFEF4444).withValues(alpha: 0.35),
-                                width: 1.2,
+                                width: 1.1,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.03),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
@@ -487,17 +497,17 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
+                                        horizontal: 8,
+                                        vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
                                         color: AppColors.primaryOrange.withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         'Q${index + 1}',
                                         style: const TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 11.5,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.primaryOrange,
                                         ),
@@ -506,14 +516,14 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                     const Spacer(),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
+                                        horizontal: 8,
+                                        vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
                                         color: isUserCorrect
                                             ? const Color(0xFFDCFCE7)
                                             : const Color(0xFFFEE2E2),
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -522,7 +532,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                             isUserCorrect
                                                 ? Icons.check_circle_rounded
                                                 : Icons.cancel_rounded,
-                                            size: 14,
+                                            size: 13,
                                             color: isUserCorrect
                                                 ? const Color(0xFF16A34A)
                                                 : const Color(0xFFDC2626),
@@ -531,7 +541,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                           Text(
                                             isUserCorrect ? 'Correct' : 'Incorrect',
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: 11.5,
                                               fontWeight: FontWeight.bold,
                                               color: isUserCorrect
                                                   ? const Color(0xFF16A34A)
@@ -544,22 +554,22 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                   ],
                                 ),
 
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 8),
 
                                 // Question Text
                                 Text(
                                   question.questionText,
                                   style: const TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.darkNavy,
-                                    height: 1.45,
+                                    height: 1.35,
                                   ),
                                 ),
 
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 10),
 
-                                // Options
+                                // Compact Options
                                 ...List.generate(question.options.length, (optIndex) {
                                   final bool isSelected =
                                       question.selectedOptionIndex == optIndex;
@@ -567,14 +577,88 @@ class _TestResultScreenState extends State<TestResultScreen> {
                                       question.correctOptionIndex == optIndex;
                                   final bool isWrong = isSelected && !isCorrect;
 
-                                  return PracticeTestOption(
-                                    text: question.options[optIndex],
-                                    indexLabel: String.fromCharCode(65 + optIndex),
-                                    isSelected: isSelected,
-                                    isCorrectAnswer: isCorrect,
-                                    isWrongAnswer: isWrong,
-                                    onTap: () {},
-                                    showResult: true,
+                                  Color bgColor = const Color(0xFFF8FAFC);
+                                  Color borderColor = AppColors.inputBorder;
+                                  Color badgeBg = Colors.white;
+                                  Color badgeText = AppColors.textGray;
+                                  Color textColor = AppColors.darkNavy;
+
+                                  if (isCorrect) {
+                                    bgColor = const Color(0xFFF0FDF4);
+                                    borderColor = const Color(0xFF22C55E);
+                                    badgeBg = const Color(0xFF22C55E);
+                                    badgeText = Colors.white;
+                                    textColor = const Color(0xFF166534);
+                                  } else if (isWrong) {
+                                    bgColor = const Color(0xFFFEF2F2);
+                                    borderColor = const Color(0xFFEF4444);
+                                    badgeBg = const Color(0xFFEF4444);
+                                    badgeText = Colors.white;
+                                    textColor = const Color(0xFF991B1B);
+                                  }
+
+                                  return Container(
+                                    margin: EdgeInsets.only(
+                                      bottom: optIndex == question.options.length - 1 ? 0 : 6,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: bgColor,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: borderColor, width: 1),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            color: badgeBg,
+                                            shape: BoxShape.circle,
+                                            border: (isCorrect || isWrong)
+                                                ? null
+                                                : Border.all(color: AppColors.inputBorder),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            String.fromCharCode(65 + optIndex),
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: badgeText,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            question.options[optIndex],
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: (isCorrect || isWrong)
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isCorrect)
+                                          const Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 16,
+                                            color: Color(0xFF16A34A),
+                                          )
+                                        else if (isWrong)
+                                          const Icon(
+                                            Icons.cancel_rounded,
+                                            size: 16,
+                                            color: Color(0xFFDC2626),
+                                          ),
+                                      ],
+                                    ),
                                   );
                                 }),
                               ],
@@ -583,7 +667,7 @@ class _TestResultScreenState extends State<TestResultScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
 
                       // Done Button
                       CustomButton(
@@ -593,10 +677,17 @@ class _TestResultScreenState extends State<TestResultScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
+      drawer: AppDrawer(
+        studentName:
+            AuthService.userNotifier.value?['student']?['student_name'] ??
+            'Student',
+        currentRoute: 'My Classes',
+      ),
+      bottomNavigationBar: const GlobalBottomBar(currentIndex: 1),
     );
   }
 }
