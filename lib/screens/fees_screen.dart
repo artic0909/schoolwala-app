@@ -107,6 +107,10 @@ class _FeesScreenState extends State<FeesScreen> {
     }
 
     final hasSubscription = _paymentInfo!['has_active_subscription'] ?? false;
+    final isWaiver = _paymentInfo!['is_waiver'] ?? false;
+    final hasGpFreeTrial = _paymentInfo!['has_gp_free_trial'] ?? false;
+    final gpFreeTrialEndDate =
+        _paymentInfo!['gp_free_trial_end_date']?.toString();
     final feesData = _paymentInfo!['fees'];
     final classData = _paymentInfo!['class'];
     final currentSubscription = _paymentInfo!['current_subscription'];
@@ -117,7 +121,18 @@ class _FeesScreenState extends State<FeesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (hasSubscription) ...[
-            _buildActivePlanCard(currentSubscription, classData, feesData),
+            _buildActivePlanCard(
+              currentSubscription,
+              classData,
+              feesData,
+              isWaiver: isWaiver,
+              hasGpFreeTrial: hasGpFreeTrial,
+              gpFreeTrialEndDate: gpFreeTrialEndDate,
+            ),
+            if (currentSubscription == null && hasGpFreeTrial && !isWaiver) ...[
+              const SizedBox(height: 20),
+              _buildPendingFeesCard(classData, feesData),
+            ],
           ] else ...[
             _buildPendingFeesCard(classData, feesData),
           ],
@@ -126,16 +141,46 @@ class _FeesScreenState extends State<FeesScreen> {
     );
   }
 
-  Widget _buildActivePlanCard(dynamic subscription, dynamic classData, dynamic feesData) {
-    final subDateStr = subscription['subscription_date'];
-    final expiryDateStr = subscription['expiry_date'];
-    final className = classData['name'] ?? 'Class';
-    
+  Widget _buildActivePlanCard(
+    dynamic subscription,
+    dynamic classData,
+    dynamic feesData, {
+    bool isWaiver = false,
+    bool hasGpFreeTrial = false,
+    String? gpFreeTrialEndDate,
+  }) {
+    final subMap = subscription is Map ? subscription : null;
+    final subDateStr = subMap?['subscription_date']?.toString();
+    final expiryDateStr = subMap?['expiry_date']?.toString();
+    final className = (classData is Map ? classData['name'] : null) ?? 'Class';
+
     final subDate = subDateStr != null ? DateTime.tryParse(subDateStr) : null;
-    final expiryDate = expiryDateStr != null ? DateTime.tryParse(expiryDateStr) : null;
-    
-    final subDateFormatted = subDate != null ? DateFormat('dd MMM yyyy').format(subDate) : 'Unknown';
-    final expiryDateFormatted = expiryDate != null ? DateFormat('dd MMM yyyy').format(expiryDate) : 'Unknown';
+    final expiryDate =
+        expiryDateStr != null ? DateTime.tryParse(expiryDateStr) : null;
+
+    String badgeText = 'ACTIVE PLAN';
+    String leftLabel = 'Subscribed On';
+    String leftValue =
+        subDate != null ? DateFormat('dd MMM yyyy').format(subDate) : 'Active';
+    String rightLabel = 'Valid Till';
+    String rightValue =
+        expiryDate != null
+            ? DateFormat('dd MMM yyyy').format(expiryDate)
+            : 'Active';
+
+    if (subMap == null && isWaiver) {
+      badgeText = 'WAIVER ACCESS';
+      leftLabel = 'Plan Type';
+      leftValue = 'Fee Waiver';
+      rightLabel = 'Status';
+      rightValue = 'Full Access';
+    } else if (subMap == null && hasGpFreeTrial) {
+      badgeText = 'FREE TRIAL';
+      leftLabel = 'Access Type';
+      leftValue = 'GP Free Trial';
+      rightLabel = 'Free Access Till';
+      rightValue = gpFreeTrialEndDate ?? 'Active';
+    }
 
     return Container(
       width: double.infinity,
@@ -170,14 +215,14 @@ class _FeesScreenState extends State<FeesScreen> {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.verified, color: Colors.white, size: 16),
-                    SizedBox(width: 6),
+                    const Icon(Icons.verified, color: Colors.white, size: 16),
+                    const SizedBox(width: 6),
                     Text(
-                      'ACTIVE PLAN',
-                      style: TextStyle(
+                      badgeText,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -214,8 +259,8 @@ class _FeesScreenState extends State<FeesScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildPlanDetailColumn('Subscribed On', subDateFormatted),
-              _buildPlanDetailColumn('Valid Till', expiryDateFormatted),
+              _buildPlanDetailColumn(leftLabel, leftValue),
+              _buildPlanDetailColumn(rightLabel, rightValue),
             ],
           ),
         ],

@@ -548,17 +548,23 @@ class _MyClassScreenState extends State<MyClassScreen> {
     }
 
     final hasSubscription = _paymentInfo!['has_active_subscription'] ?? false;
+    final isWaiver = _paymentInfo!['is_waiver'] ?? false;
+    final hasGpFreeTrial =
+        (_paymentInfo!['has_gp_free_trial'] == true) || _hasGpFreeTrial;
+    final gpFreeTrialEndDate =
+        _paymentInfo!['gp_free_trial_end_date']?.toString() ??
+        _gpFreeTrialEndDate;
     final feesData = _paymentInfo!['fees'];
     final classData = _paymentInfo!['class'];
     final currentSubscription = _paymentInfo!['current_subscription'];
-    
+
     final className = classData['name'] ?? 'Class';
-    
+
     double amount = double.tryParse(feesData['amount']?.toString() ?? '0') ?? 0.0;
 
     String subtitle = 'Pending Fees';
     Color subtitleColor = Colors.red.withValues(alpha: 0.8);
-    
+
     if (hasSubscription && currentSubscription != null) {
       final expiryDateStr = currentSubscription['expiry_date'];
       if (expiryDateStr != null) {
@@ -571,10 +577,13 @@ class _MyClassScreenState extends State<MyClassScreen> {
         subtitle = 'Active Plan';
         subtitleColor = Colors.green;
       }
-    } else if (_hasGpFreeTrial) {
+    } else if (isWaiver) {
+      subtitle = 'Fee Waiver Active';
+      subtitleColor = Colors.green;
+    } else if (hasGpFreeTrial) {
       subtitle =
-          _gpFreeTrialEndDate != null
-              ? 'Free Access till $_gpFreeTrialEndDate'
+          gpFreeTrialEndDate != null
+              ? 'Free Access till $gpFreeTrialEndDate'
               : 'Free Trial Active';
       subtitleColor = Colors.green;
     }
