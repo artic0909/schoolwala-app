@@ -232,10 +232,11 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FB),
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.primaryOrange,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
         title: const Text(
           'My Profile',
@@ -273,16 +274,12 @@ class _ProfileScreenState extends State<ProfileScreen>
               clipBehavior: Clip.none,
               alignment: Alignment.topCenter,
               children: [
-                // Curved Brand Gradient Header
+                // Curved Brand Header (seamless with AppBar)
                 Container(
-                  height: 185,
+                  height: 84,
                   width: double.infinity,
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: AppColors.orangeGradient,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: AppColors.primaryOrange,
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(32),
                       bottomRight: Radius.circular(32),
@@ -291,14 +288,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: Stack(
                     children: [
                       Positioned(
-                        top: -35,
-                        right: -35,
+                        bottom: -25,
+                        right: -25,
                         child: Container(
-                          width: 140,
-                          height: 140,
+                          width: 95,
+                          height: 95,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.12),
+                            color: Colors.white.withValues(alpha: 0.1),
                           ),
                         ),
                       ),
@@ -306,8 +303,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                         bottom: -25,
                         left: -25,
                         child: Container(
-                          width: 100,
-                          height: 100,
+                          width: 85,
+                          height: 85,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: 0.1),
@@ -320,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
                 // Avatar
                 Positioned(
-                  top: 122,
+                  top: 22,
                   child: Container(
                     width: 118,
                     height: 118,
@@ -377,7 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   animation: _animation,
                   builder: (context, child) {
                     return Positioned(
-                      top: 126 - _animation.value * 0.6,
+                      top: 26 - _animation.value * 0.6,
                       right: MediaQuery.of(context).size.width / 2 - 74,
                       child: _buildBadge(Icons.star, Colors.pinkAccent),
                     );
@@ -387,7 +384,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   animation: _animation,
                   builder: (context, child) {
                     return Positioned(
-                      top: 192 + _animation.value * 0.6,
+                      top: 92 + _animation.value * 0.6,
                       left: MediaQuery.of(context).size.width / 2 - 80,
                       child: _buildBadge(Icons.lightbulb, Colors.amber),
                     );
