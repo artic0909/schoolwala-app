@@ -42,8 +42,11 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
     _loadVideos();
   }
 
-  Future<void> _loadVideos() async {
-    final result = await StudentService.getVideos(widget.chapter.id);
+  Future<void> _loadVideos({bool forceRefresh = false}) async {
+    final result = await StudentService.getVideos(
+      widget.chapter.id,
+      forceRefresh: forceRefresh,
+    );
 
     if (result['success'] && mounted) {
       try {
@@ -148,8 +151,8 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
     }
   }
 
-  void _handlePracticeTest(VideoData video) {
-    Navigator.push(
+  Future<void> _handlePracticeTest(VideoData video) async {
+    await Navigator.push(
       context,
       PageRouteBuilder(
         pageBuilder:
@@ -159,6 +162,9 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
         reverseTransitionDuration: Duration.zero,
       ),
     );
+    if (mounted) {
+      await _loadVideos(forceRefresh: true);
+    }
   }
 
   void _handleVideoTap(VideoData video) {

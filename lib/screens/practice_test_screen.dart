@@ -495,7 +495,7 @@ class _PracticeTestScreenState extends State<PracticeTestScreen> {
               }
 
               // Navigate to results screen without sliding the bottom bar
-              Navigator.push(
+              Navigator.pushReplacement(
                 context,
                 PageRouteBuilder(
                   pageBuilder:

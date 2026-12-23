@@ -284,6 +284,7 @@ class StudentService {
         headers: headers,
       );
       if (response.statusCode == 200) {
+        _videosCache.clear();
         return {'success': true, 'data': json.decode(response.body)};
       }
       return {'success': false, 'message': 'Failed to submit test'};
