@@ -62,19 +62,34 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _loadProfile() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    final cached = AuthService.userNotifier.value;
+    final hasCachedProfile =
+        cached != null &&
+        cached['student'] != null &&
+        cached['profile'] != null;
+
+    if (hasCachedProfile) {
+      setState(() {
+        _profileData = cached;
+        _isLoading = false;
+        _errorMessage = null;
+      });
+    } else {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     final result = await AuthService.getProfile();
+    if (!mounted) return;
 
     if (result['success']) {
       setState(() {
         _profileData = result['data'];
         _isLoading = false;
       });
-    } else {
+    } else if (!hasCachedProfile) {
       setState(() {
         _errorMessage = result['message'] ?? 'Failed to load profile';
         _isLoading = false;

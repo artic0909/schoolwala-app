@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_constants.dart';
+import 'student_service.dart';
 
 class AuthService {
+  static final http.Client _client = http.Client();
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
   static final ValueNotifier<Map<String, dynamic>?> userNotifier =
@@ -158,6 +160,7 @@ class AuthService {
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
       userNotifier.value = null;
+      StudentService.clearCache();
     }
     return true;
   }
@@ -283,7 +286,7 @@ class AuthService {
   static Future<Map<String, dynamic>> getProfile() async {
     try {
       final headers = await getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('${ApiConstants.baseUrl}/student/profile'),
         headers: headers,
       );

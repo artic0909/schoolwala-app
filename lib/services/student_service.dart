@@ -5,11 +5,26 @@ import '../constants/api_constants.dart';
 import 'auth_service.dart';
 
 class StudentService {
+  static final http.Client _client = http.Client();
+
+  // In-memory caches for instant screen transitions
+  static Map<String, dynamic>? cachedMyClass;
+  static Map<String, dynamic>? cachedPaymentInfo;
+  static final Map<String, Map<String, dynamic>> _chaptersCache = {};
+  static final Map<String, Map<String, dynamic>> _videosCache = {};
+
+  static void clearCache() {
+    cachedMyClass = null;
+    cachedPaymentInfo = null;
+    _chaptersCache.clear();
+    _videosCache.clear();
+  }
+
   // Get Profile
   static Future<Map<String, dynamic>> getProfile() async {
     try {
       final headers = await AuthService.getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.studentProfileEndpoint),
         headers: headers,
       );
@@ -69,16 +84,25 @@ class StudentService {
     }
   }
 
-  // Get My Class (Subjects)
-  static Future<Map<String, dynamic>> getMyClass() async {
+  // Get My Class (Subjects) - uses in-memory cache for instant loads
+  static Future<Map<String, dynamic>> getMyClass({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && cachedMyClass != null) {
+      return {'success': true, 'data': cachedMyClass, 'fromCache': true};
+    }
     try {
       final headers = await AuthService.getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.myClassEndpoint),
         headers: headers,
       );
       if (response.statusCode == 200) {
-        return {'success': true, 'data': json.decode(response.body)};
+        final decoded = json.decode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          cachedMyClass = decoded;
+        }
+        return {'success': true, 'data': decoded};
       }
       return {'success': false, 'message': 'Failed to fetch classes'};
     } catch (e) {
@@ -87,15 +111,29 @@ class StudentService {
   }
 
   // Get Subject Chapters
-  static Future<Map<String, dynamic>> getChapters(String subjectId) async {
+  static Future<Map<String, dynamic>> getChapters(
+    String subjectId, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _chaptersCache.containsKey(subjectId)) {
+      return {
+        'success': true,
+        'data': _chaptersCache[subjectId],
+        'fromCache': true,
+      };
+    }
     try {
       final headers = await AuthService.getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.subjectChaptersEndpoint(subjectId)),
         headers: headers,
       );
       if (response.statusCode == 200) {
-        return {'success': true, 'data': json.decode(response.body)};
+        final decoded = json.decode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          _chaptersCache[subjectId] = decoded;
+        }
+        return {'success': true, 'data': decoded};
       }
       final error = json.decode(response.body);
       return {
@@ -109,17 +147,32 @@ class StudentService {
   }
 
   // Get Chapter Videos
-  static Future<Map<String, dynamic>> getVideos(String chapterId) async {
+  static Future<Map<String, dynamic>> getVideos(
+    String chapterId, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _videosCache.containsKey(chapterId)) {
+      return {
+        'success': true,
+        'data': _videosCache[chapterId],
+        'status': 200,
+        'fromCache': true,
+      };
+    }
     try {
       final headers = await AuthService.getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.chapterVideosEndpoint(chapterId)),
         headers: headers,
       );
       if (response.statusCode == 200) {
+        final decoded = json.decode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          _videosCache[chapterId] = decoded;
+        }
         return {
           'success': true,
-          'data': json.decode(response.body),
+          'data': decoded,
           'status': 200,
         };
       } else if (response.statusCode == 403) {
@@ -278,17 +331,26 @@ class StudentService {
     }
   }
 
-  // Get Payment Info
-  static Future<Map<String, dynamic>> getPaymentInfo() async {
+  // Get Payment Info - uses in-memory cache for instant loads
+  static Future<Map<String, dynamic>> getPaymentInfo({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && cachedPaymentInfo != null) {
+      return {'success': true, 'data': cachedPaymentInfo, 'fromCache': true};
+    }
     try {
       final headers = await AuthService.getAuthHeaders();
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.paymentInfoEndpoint),
         headers: headers,
       );
 
       if (response.statusCode == 200) {
-        return {'success': true, 'data': json.decode(response.body)};
+        final decoded = json.decode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          cachedPaymentInfo = decoded;
+        }
+        return {'success': true, 'data': decoded};
       } else {
         final error = json.decode(response.body);
         return {
@@ -420,6 +482,7 @@ class StudentService {
       );
       final body = json.decode(response.body);
       if (response.statusCode == 200) {
+        clearCache();
         return {
           'success': true,
           'data': body,
@@ -445,6 +508,7 @@ class StudentService {
       );
       final body = json.decode(response.body);
       if (response.statusCode == 200) {
+        clearCache();
         return {
           'success': true,
           'data': body,

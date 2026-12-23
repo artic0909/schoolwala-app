@@ -4,16 +4,31 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 
 class CommonService {
+  static final http.Client _client = http.Client();
+  static List<dynamic>? _cachedAppBanners;
+  static List<dynamic>? _cachedClasses;
+
   // Get App Ad Banners
-  static Future<List<dynamic>> getAppBanners() async {
+  static Future<List<dynamic>> getAppBanners({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _cachedAppBanners != null) {
+      return _cachedAppBanners!;
+    }
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse(ApiConstants.appBannersEndpoint),
       );
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (data is List) return data;
-        if (data['data'] is List) return data['data'];
+        if (data is List) {
+          _cachedAppBanners = data;
+          return data;
+        }
+        if (data['data'] is List) {
+          _cachedAppBanners = data['data'];
+          return data['data'];
+        }
         return [];
       }
       return [];
@@ -23,14 +38,23 @@ class CommonService {
     }
   }
   // Get Classes
-  static Future<List<dynamic>> getClasses() async {
+  static Future<List<dynamic>> getClasses({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedClasses != null) {
+      return _cachedClasses!;
+    }
     try {
-      final response = await http.get(Uri.parse(ApiConstants.classesEndpoint));
+      final response = await _client.get(Uri.parse(ApiConstants.classesEndpoint));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         // Assuming data is a list or has a 'data' key which is a list
-        if (data is List) return data;
-        if (data['data'] is List) return data['data'];
+        if (data is List) {
+          _cachedClasses = data;
+          return data;
+        }
+        if (data['data'] is List) {
+          _cachedClasses = data['data'];
+          return data['data'];
+        }
         return [];
       }
       return [];
