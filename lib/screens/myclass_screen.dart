@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../constants/app_constants.dart';
 import '../widgets/subject_card.dart';
 import '../screens/mychapters_screen.dart';
 import '../services/auth_service.dart';
+import '../services/common_service.dart';
 import '../services/student_service.dart';
 import '../widgets/global_bottom_bar.dart';
 import '../widgets/app_drawer.dart';
@@ -31,6 +34,18 @@ class _MyClassScreenState extends State<MyClassScreen> {
   Map<String, dynamic>? _paymentInfo;
   bool _isLoadingPayment = true;
 
+  // Header Carousel (Slide 0 = Profile Card, Slides 1..N = Admin Ad Banners)
+  final PageController _bannerPageController = PageController();
+  Timer? _bannerTimer;
+  int _currentBannerPage = 0;
+  List<Map<String, dynamic>> _adBanners = [];
+  static const List<String> _fallbackBannerAssets = [
+    'assets/images/1.jpeg',
+    'assets/images/2.jpeg',
+    'assets/images/3.jpeg',
+    'assets/images/4.jpeg',
+  ];
+
   String _getGreeting() {
     final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
     final hour = now.hour;
@@ -50,6 +65,56 @@ class _MyClassScreenState extends State<MyClassScreen> {
     super.initState();
     _loadSubjects();
     _loadPaymentInfo();
+    _loadAppBanners();
+    _startBannerAutoPlay();
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    _bannerPageController.dispose();
+    super.dispose();
+  }
+
+  int get _totalBannerSlides {
+    final adCount = _adBanners.length;
+    final totalWithAds = 1 + adCount;
+    return totalWithAds >= 5 ? totalWithAds : 5;
+  }
+
+  Future<void> _loadAppBanners() async {
+    final banners = await CommonService.getAppBanners();
+    if (!mounted) return;
+    setState(() {
+      _adBanners =
+          banners
+              .whereType<Map>()
+              .map((b) => Map<String, dynamic>.from(b))
+              .toList();
+    });
+  }
+
+  void _startBannerAutoPlay() {
+    _bannerTimer?.cancel();
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_bannerPageController.hasClients) return;
+      final total = _totalBannerSlides;
+      final nextPage = (_currentBannerPage + 1) % total;
+      _bannerPageController.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  Future<void> _onBannerTap(String? linkUrl) async {
+    if (linkUrl == null || linkUrl.isEmpty) return;
+    final uri = Uri.tryParse(linkUrl);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
   }
 
   Future<void> _loadPaymentInfo() async {
@@ -361,13 +426,13 @@ class _MyClassScreenState extends State<MyClassScreen> {
                   ),
                 ),
 
-                // Overlapping Profile Card
+                // Overlapping Profile & Ad Carousel Card (1st = Profile, 2+ = Admin Ad Banners)
                 Positioned(
                   top: 130,
                   left: 20,
                   right: 20,
                   child: Container(
-                    padding: const EdgeInsets.all(16),
+                    height: 140,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
@@ -380,265 +445,103 @@ class _MyClassScreenState extends State<MyClassScreen> {
                         ),
                       ],
                     ),
-                    child: Row(
-                      children: [
-                        // Profile Image
-                        ValueListenableBuilder<Map<String, dynamic>?>(
-                          valueListenable: AuthService.userNotifier,
-                          builder: (context, userData, _) {
-                            final profile = userData?['profile'] ?? userData;
-                            final profileImage = (profile is Map) ? profile['profile_image'] : null;
-                            final profileImageUrl = profileImage != null
-                                ? 'https://schoolwala.info/storage/$profileImage'
-                                : null;
-                            return Container(
-                              width: 60,
-                              height: 60,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.grey[200],
-                                border: Border.all(color: AppColors.primaryOrange.withValues(alpha: 0.5), width: 2),
-                                image: DecorationImage(
-                                  image: profileImageUrl != null
-                                      ? NetworkImage(profileImageUrl) as ImageProvider
-                                      : const AssetImage('assets/images/profile.jpg'),
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 16),
-                        // Greeting and School
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ValueListenableBuilder<Map<String, dynamic>?>(
-                                valueListenable: AuthService.userNotifier,
-                                builder: (context, userData, _) {
-                                  final student = userData?['student'] ?? userData;
-                                  final name = (student is Map)
-                                      ? (student['student_name'] ?? widget.studentName)
-                                      : widget.studentName;
-                                  final studentId = (student is Map)
-                                      ? (student['student_id'] ?? 'N/A')
-                                      : 'N/A';
-
-                                  return Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '${_getGreeting()} 👋',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: AppColors.textGray.withValues(alpha: 0.8),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              name,
-                                              style: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.darkNavy,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Builder(
-                                              builder: (context) {
-                                                final classDetails =
-                                                    userData?['class_details'];
-                                                final studentClasses =
-                                                    (student is Map)
-                                                        ? student['classes']
-                                                        : null;
-                                                final resolvedClass =
-                                                    _className.isNotEmpty
-                                                        ? _className
-                                                        : ((classDetails is Map
-                                                                ? classDetails['name']
-                                                                : studentClasses is
-                                                                    Map
-                                                                ? studentClasses['name']
-                                                                : null)
-                                                            ?.toString() ??
-                                                            'Class');
-                                                final resolvedBoard =
-                                                    _boardName.isNotEmpty
-                                                        ? _boardName
-                                                        : ((classDetails is Map &&
-                                                                    classDetails['board']
-                                                                        is Map
-                                                                ? classDetails['board']['name']
-                                                                : (studentClasses
-                                                                        is Map &&
-                                                                    studentClasses['board']
-                                                                        is Map)
-                                                                ? studentClasses['board']['name']
-                                                                : null)
-                                                            ?.toString() ??
-                                                            '');
-                                                final classBoardText =
-                                                    resolvedBoard.isNotEmpty
-                                                        ? '$resolvedClass • $resolvedBoard'
-                                                        : resolvedClass;
-                                                return Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Row(
-                                                      children: [
-                                                        Container(
-                                                          padding:
-                                                              const EdgeInsets.all(
-                                                                4,
-                                                              ),
-                                                          decoration: BoxDecoration(
-                                                            color: Colors.blue
-                                                                .withValues(
-                                                                  alpha: 0.1,
-                                                                ),
-                                                            shape:
-                                                                BoxShape.circle,
-                                                          ),
-                                                          child: const Icon(
-                                                            Icons.class_,
-                                                            size: 12,
-                                                            color: Colors.blue,
-                                                          ),
-                                                        ),
-                                                        const SizedBox(width: 6),
-                                                        Expanded(
-                                                          child: Text(
-                                                            classBoardText,
-                                                            style:
-                                                                const TextStyle(
-                                                                  fontSize:
-                                                                      12.5,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                  color:
-                                                                      AppColors
-                                                                          .darkNavy,
-                                                                ),
-                                                            maxLines: 1,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    const SizedBox(height: 6),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 4,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color:
-                                                            AppColors
-                                                                .inputBackground,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              6,
-                                                            ),
-                                                      ),
-                                                      child: FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        alignment:
-                                                            Alignment
-                                                                .centerLeft,
-                                                        child: Text(
-                                                          'ID: $studentId',
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 11.5,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                                color:
-                                                                    AppColors
-                                                                        .textGray,
-                                                                letterSpacing:
-                                                                    0.2,
-                                                              ),
-                                                          maxLines: 1,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                );
-                                              },
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      InkWell(
-                                        onTap: () {
-                                          if (studentId != 'N/A') {
-                                            Clipboard.setData(ClipboardData(text: studentId));
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: const Text('Student ID copied to clipboard'),
-                                                backgroundColor: Colors.green,
-                                                behavior: SnackBarBehavior.floating,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
+                        children: [
+                          PageView.builder(
+                            controller: _bannerPageController,
+                            physics: const ClampingScrollPhysics(),
+                            itemCount: _totalBannerSlides,
+                            onPageChanged: (index) {
+                              setState(() {
+                                _currentBannerPage = index;
+                              });
+                            },
+                            itemBuilder: (context, index) {
+                              if (index == 0) {
+                                return _buildProfileSlide();
+                              }
+                              final adIndex = index - 1;
+                              if (adIndex < _adBanners.length) {
+                                final banner = _adBanners[adIndex];
+                                final imageUrl =
+                                    banner['image_url']?.toString();
+                                final linkUrl =
+                                    banner['link_url']?.toString();
+                                return GestureDetector(
+                                  onTap: () => _onBannerTap(linkUrl),
+                                  child:
+                                      imageUrl != null && imageUrl.isNotEmpty
+                                          ? Image.network(
+                                            imageUrl,
+                                            fit: BoxFit.cover,
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                            errorBuilder:
+                                                (_, __, ___) => Image.asset(
+                                                  _fallbackBannerAssets[adIndex %
+                                                      _fallbackBannerAssets
+                                                          .length],
+                                                  fit: BoxFit.cover,
+                                                  width: double.infinity,
+                                                  height: double.infinity,
                                                 ),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primaryOrange.withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(8),
-                                            border: Border.all(
-                                              color: AppColors.primaryOrange.withValues(alpha: 0.3),
-                                            ),
+                                          )
+                                          : Image.asset(
+                                            _fallbackBannerAssets[adIndex %
+                                                _fallbackBannerAssets.length],
+                                            fit: BoxFit.cover,
+                                            width: double.infinity,
+                                            height: double.infinity,
                                           ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.copy_rounded,
-                                                size: 14,
-                                                color: AppColors.primaryOrange,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                'Copy ID',
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.primaryOrange,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
+                                );
+                              }
+                              final fallbackIndex = adIndex - _adBanners.length;
+                              return Image.asset(
+                                _fallbackBannerAssets[fallbackIndex %
+                                    _fallbackBannerAssets.length],
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                              );
+                            },
                           ),
-                        ),
-                      ],
+                          // Dots indicator
+                          Positioned(
+                            bottom: 6,
+                            left: 0,
+                            right: 0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(_totalBannerSlides, (i) {
+                                final isActive = i == _currentBannerPage;
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                  ),
+                                  width: isActive ? 16 : 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        isActive
+                                            ? AppColors.primaryOrange
+                                            : (_currentBannerPage == 0
+                                                ? Colors.grey.withValues(
+                                                  alpha: 0.35,
+                                                )
+                                                : Colors.white.withValues(
+                                                  alpha: 0.75,
+                                                )),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -649,6 +552,252 @@ class _MyClassScreenState extends State<MyClassScreen> {
         ],
       ),
       bottomNavigationBar: const GlobalBottomBar(currentIndex: 0),
+    );
+  }
+
+  Widget _buildProfileSlide() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+      child: Row(
+        children: [
+          // Profile Image
+          ValueListenableBuilder<Map<String, dynamic>?>(
+            valueListenable: AuthService.userNotifier,
+            builder: (context, userData, _) {
+              final profile = userData?['profile'] ?? userData;
+              final profileImage =
+                  (profile is Map) ? profile['profile_image'] : null;
+              final profileImageUrl =
+                  profileImage != null
+                      ? 'https://schoolwala.info/storage/$profileImage'
+                      : null;
+              return Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.grey[200],
+                  border: Border.all(
+                    color: AppColors.primaryOrange.withValues(alpha: 0.5),
+                    width: 2,
+                  ),
+                  image: DecorationImage(
+                    image:
+                        profileImageUrl != null
+                            ? NetworkImage(profileImageUrl) as ImageProvider
+                            : const AssetImage('assets/images/profile.jpg'),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 14),
+          // Greeting and School
+          Expanded(
+            child: ValueListenableBuilder<Map<String, dynamic>?>(
+              valueListenable: AuthService.userNotifier,
+              builder: (context, userData, _) {
+                final student = userData?['student'] ?? userData;
+                final name =
+                    (student is Map)
+                        ? (student['student_name'] ?? widget.studentName)
+                        : widget.studentName;
+                final studentId =
+                    (student is Map)
+                        ? (student['student_id'] ?? 'N/A')
+                        : 'N/A';
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_getGreeting()} 👋',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGray.withValues(alpha: 0.8),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            name,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.darkNavy,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 5),
+                          Builder(
+                            builder: (context) {
+                              final classDetails = userData?['class_details'];
+                              final studentClasses =
+                                  (student is Map) ? student['classes'] : null;
+                              final resolvedClass =
+                                  _className.isNotEmpty
+                                      ? _className
+                                      : ((classDetails is Map
+                                              ? classDetails['name']
+                                              : studentClasses is Map
+                                              ? studentClasses['name']
+                                              : null)
+                                          ?.toString() ??
+                                          'Class');
+                              final resolvedBoard =
+                                  _boardName.isNotEmpty
+                                      ? _boardName
+                                      : ((classDetails is Map &&
+                                                  classDetails['board'] is Map
+                                              ? classDetails['board']['name']
+                                              : (studentClasses is Map &&
+                                                  studentClasses['board']
+                                                      is Map)
+                                              ? studentClasses['board']['name']
+                                              : null)
+                                          ?.toString() ??
+                                          '');
+                              final classBoardText =
+                                  resolvedBoard.isNotEmpty
+                                      ? '$resolvedClass • $resolvedBoard'
+                                      : resolvedClass;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.class_,
+                                          size: 12,
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            classBoardText,
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.darkNavy,
+                                            ),
+                                            maxLines: 1,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.inputBackground,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        'ID: $studentId',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textGray,
+                                          letterSpacing: 0.2,
+                                        ),
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () {
+                        if (studentId != 'N/A') {
+                          Clipboard.setData(ClipboardData(text: studentId));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                'Student ID copied to clipboard',
+                              ),
+                              backgroundColor: Colors.green,
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryOrange.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.primaryOrange.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.copy_rounded,
+                              size: 14,
+                              color: AppColors.primaryOrange,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Copy ID',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryOrange,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 

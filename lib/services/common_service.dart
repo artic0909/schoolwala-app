@@ -4,6 +4,24 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 
 class CommonService {
+  // Get App Ad Banners
+  static Future<List<dynamic>> getAppBanners() async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiConstants.appBannersEndpoint),
+      );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data is List) return data;
+        if (data['data'] is List) return data['data'];
+        return [];
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Get App Banners Error: $e');
+      return [];
+    }
+  }
   // Get Classes
   static Future<List<dynamic>> getClasses() async {
     try {

@@ -10,6 +10,8 @@ class ApiConstants {
   static const String registerEndpoint = '$baseUrl/register';
 
   // Common Data
+  static const String appBannersEndpoint = '$baseUrl/app-banners';
+  static const String boardsEndpoint = '$baseUrl/boards';
   static const String classesEndpoint = '$baseUrl/classes';
   static const String storiesEndpoint = '$baseUrl/stories';
   static const String facultiesEndpoint = '$baseUrl/faculties';
